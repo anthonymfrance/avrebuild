@@ -210,7 +210,7 @@ so a clone never inherits another machine's name:
 ```bash
 cat > preflight_local.sh <<'EOF'
 PREFLIGHT_MACHINE_NAME='right-purple-405'
-PREFLIGHT_MACHINE_ROOM='405'
+PREFLIGHT_MACHINE_ROOM='402'
 PREFLIGHT_AUDIO_HEADPHONES=''
 EOF
 ```

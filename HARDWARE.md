@@ -260,10 +260,15 @@ SanDisk/Crucial pair above, and an **iFi ZEN Air DAC 2** in place of the older
 iFi USB Audio SE UAC1, so its audio device name and route profile are not
 interchangeable with the machines in 435.
 
+It sits in room **402**. The `-405` in its name is the label it was installed
+under and is left unchanged so existing local records still match; the room is
+recorded separately in `PREFLIGHT_MACHINE_ROOM` (ENVIRONMENT.md §3), which is what
+sessions record as `machine_room`.
+
 | Field | Value |
 | --- | --- |
 | Study machine name | `left-blue-405` (`PREFLIGHT_MACHINE_NAME`) |
-| Room | 405 (`PREFLIGHT_MACHINE_ROOM`, one-time operator setup) |
+| Room | 402 (`PREFLIGHT_MACHINE_ROOM`, one-time operator setup) |
 | DMI product UUID | `4c4c4544-0057-5110-805a-cac04f574b32` (`PREFLIGHT_MACHINE_UUID`) |
 | DMI product serial | `JWQZWK2` (`PREFLIGHT_MACHINE_SERIAL`) |
 | Hostname | `point-magu-Aurora-R6` |
@@ -280,9 +285,9 @@ interchangeable with the machines in 435.
 | Session type | X11 (auto) |
 | Monitor | DP-4, 2560×1440 @ 240.00 Hz active, 600×340 mm; the panel also offers 1920×1080 @ 119.98 Hz, which preflight selects (auto) |
 | Monitor make / model | ViewSonic `XG2736-2K` (EDID PNP id `VSC`, product `0x0f41`, EDID serial `XPH252400377`, built week 24/2025, 60×34 cm) — same model as the three machines above, different unit |
-| Audio device(s) | iFi ZEN Air DAC 2 (USB `2fc6:f082`, card `alsa_card.usb-iFi_ZEN_Air_DAC_2_iFi_USB_Audio_SE-00`, active profile `output:analog-stereo`), onboard Realtek ALC3861 (`alsa_card.pci-0000_00_1f.3`), GP104 HDMI audio (`alsa_card.pci-0000_01_00.1`) (auto) |
+| Audio device(s) | iFi ZEN Air DAC 2 (USB `2fc6:f082`, card `alsa_card.usb-iFi_ZEN_Air_DAC_2_iFi_USB_Audio_SE-00`, active profile `output:iec958-stereo`), onboard Realtek ALC3861 (`alsa_card.pci-0000_00_1f.3`), GP104 HDMI audio (`alsa_card.pci-0000_01_00.1`) (auto) |
 | AMP / DAC make / model | iFi ZEN Air DAC 2 (USB DAC/amp), USB `2fc6:f082` — **not** the UAC1 unit on the two 435 towers |
-| Expected default output (`PREFLIGHT_AUDIO_DEVICE`) | `ZEN Air DAC 2 Analog Stereo` — pinned in `preflight_local.sh`, so preflight fails if another sink becomes the default |
+| Expected default output (`PREFLIGHT_AUDIO_DEVICE`) | `ZEN Air DAC 2 Digital Stereo (IEC958)` — pinned in `preflight_local.sh`, so preflight fails if another sink becomes the default. This DAC runs its digital (S/PDIF) profile, the same route policy as the room-435 machines |
 | AMP / DAC gain (PowerMatch) | **fill in** — switch position and XBass state not yet read on this unit |
 | Headphones | Sennheiser HD 300 PRO (`PREFLIGHT_AUDIO_HEADPHONES`) |
 | Keyboard | SiGma Micro `AKB-670UB`, USB `1c4f:0043` — same model as the other machines (auto) |
@@ -299,23 +304,22 @@ serials printed on this machine's individual units have not been read.
 | Study runtime | `.venv` → Python 3.10.22, PsychoPy `2026.1.3`, numpy 2.2.6; imports `psychopy, psychtoolbox, numpy, PIL` |
 | Code revision | `b3497a8` (`main`), no tracked modifications |
 | Lab server | `/mnt/camp-lab-server/Anthony` (CIFS, `//psyc-files.ucsc.edu/PSYC-Projects/Camp-Lab`); `Anthony/data` reachable |
-| PTB audio route | default sink is the ZEN Air DAC 2's **analog** output, exposed through PipeWire JACK as `ZEN Air DAC 2 Analog Stereo`; the route check passes on the analog path |
+| PTB audio route | default sink is the ZEN Air DAC 2's **digital** output, exposed through PipeWire JACK as `ZEN Air DAC 2 Digital Stereo (IEC958)`; accepted because the route is deliberately digital (`PREFLIGHT_ALLOW_DIGITAL_SINK='1'`) |
 | Headphone L/R balance | centered (`balance 0.00`) |
 | Output volume | currently 100%; `preflight.sh` pins it to `config.SYSTEM_VOLUME_PERCENT` (50%) at launch |
-| Session audio device | pinned to `ZEN Air DAC 2 Analog Stereo` via `PREFLIGHT_AUDIO_DEVICE` |
+| Session audio device | pinned to `ZEN Air DAC 2 Digital Stereo (IEC958)` via `PREFLIGHT_AUDIO_DEVICE` |
 | APT | 87 packages upgradable — update deliberately, not the night before a session |
 | Not run | `./preflight.sh` has not been run since this section was written, so the GUI checklist is unverified |
 
 ### Open items on this machine
 
-- **The DAC differs from the two 435 Aurora towers.** This one's ZEN Air DAC 2
-  runs its **analog** profile (`output:analog-stereo`) and that analog sink is the
-  machine's pinned route, so the tracked `PREFLIGHT_ALLOW_DIGITAL_SINK='1'`
-  (which the UAC1 machines need for their IEC958 route) is irrelevant here and
-  merely harmless. If this card is ever switched to a digital/IEC958 profile that
-  flag would let a digital default through, so the pinned
-  `PREFLIGHT_AUDIO_DEVICE` is what actually keeps the route honest — do not clear
-  it.
+- **The DAC differs from the two 435 Aurora towers, but the route does not.**
+  This ZEN Air DAC 2 runs its **digital** profile (`output:iec958-stereo`), the
+  same route policy as the UAC1 machines above, so
+  `PREFLIGHT_ALLOW_DIGITAL_SINK='1'` accepts it and the row reports an accepted
+  digital route. The analog profile is not the study route here: do not switch
+  the card back to `output:analog-stereo`. The pinned `PREFLIGHT_AUDIO_DEVICE` is
+  what keeps the route honest — do not clear it.
 - **PowerMatch / XBass are outside software control.** The system sink is pinned
   to 50% and PTB gain stays at 1.0, so any hardware gain the ZEN Air DAC 2 applies
   is invisible to preflight and to session metadata. Read the switch once, set it
@@ -326,17 +330,18 @@ serials printed on this machine's individual units have not been read.
 - **Different kernel** (`7.0.0-43-generic`) from the `6.17.0-14-generic` machine,
   so `tools/device_report.py` will list a `kernel` difference. Harmless for
   timing, but a timing question cannot be settled by "same kernel".
-- **A second room.** The operator confirmed room **405**, so this machine is not
-  a fourth computer in 435 and its sessions carry `machine_room=405`. The name was
-  kept as `left-blue-405` rather than reworded to the 435 position/colour
-  convention, so existing local records still match; room is stored separately and
-  is never parsed out of the name (ENVIRONMENT.md §3).
+- **A second room.** The operator confirmed room **402**, so this machine is not
+  a fourth computer in 435 and its sessions carry `machine_room=402`. The name was
+  kept as `left-blue-405` — the label it was installed under — rather than
+  reworded to the 435 position/colour convention or to the corrected room, so
+  existing local records still match; room is stored separately and is never
+  parsed out of the name (ENVIRONMENT.md §3).
 
 ---
 
 ## right-purple-405
 
-The machine in room 405. Same Alienware Aurora R6 batch as the two towers in
+The machine in room 402. Same Alienware Aurora R6 batch as the two towers in
 room 435 — a third unit, with its own DMI UUID, serial, wired NIC MAC and disk,
 so sessions from it cannot merge with theirs. Its camp-site hostname
 `sycamore-canyon-R6` is recorded as the hostname only.
@@ -344,7 +349,7 @@ so sessions from it cannot merge with theirs. Its camp-site hostname
 | Field | Value |
 | --- | --- |
 | Study machine name | `right-purple-405` (`PREFLIGHT_MACHINE_NAME`) |
-| Room | 405 (`PREFLIGHT_MACHINE_ROOM`) |
+| Room | 402 (`PREFLIGHT_MACHINE_ROOM`) |
 | DMI product UUID | `4c4c4544-0057-5210-8032-cac04f4a4b32` (`PREFLIGHT_MACHINE_UUID`) |
 | DMI product serial | `JWR2JK2` (`PREFLIGHT_MACHINE_SERIAL`) |
 | Hostname | `sycamore-canyon-R6` |
@@ -363,7 +368,7 @@ so sessions from it cannot merge with theirs. Its camp-site hostname
 | Monitor make / model | ViewSonic `XG2736-2K` (EDID PNP id `VSC`, product `0x0f41`, EDID serial `XPH252400502`, built week 24/2025, 60×34 cm) — same model as the three machines above, different unit |
 | Audio device(s) | iFi `ZEN Air DAC 2` (USB DAC, card `alsa_card.usb-iFi_ZEN_Air_DAC_2_iFi_USB_Audio_SE-00`), onboard Realtek ALC3861 (`alsa_card.pci-0000_00_1f.3`), GP104 HDMI audio (`alsa_card.pci-0000_01_00.1`) (auto) |
 | AMP / DAC make / model | iFi ZEN Air DAC 2, USB `2fc6:f082` (Comtrue) — **a different DAC from the room-435 machines**, which use an iFi USB Audio SE UAC1 (auto) |
-| Expected default output (`PREFLIGHT_AUDIO_DEVICE`) | `ZEN Air DAC 2 Analog Stereo` — pinned in `preflight_local.sh`; PTB opens the same name through PipeWire JACK, so the exact-match row passes today |
+| Expected default output (`PREFLIGHT_AUDIO_DEVICE`) | `ZEN Air DAC 2 Digital Stereo (IEC958)` — pinned in `preflight_local.sh`; PTB opens the same name through PipeWire JACK, so the exact-match row passes |
 | AMP / DAC gain (PowerMatch) | **fill in** — switch position and XBass state not yet recorded on this unit |
 | Headphones | Sennheiser HD 300 PRO (`PREFLIGHT_AUDIO_HEADPHONES`) — same model as the three machines above |
 | Keyboard | SiGma Micro `AKB-670UB`, USB `1c4f:0043` — same model as the three machines above (auto) |
@@ -378,7 +383,7 @@ so sessions from it cannot merge with theirs. Its camp-site hostname
 | Study runtime | `.venv` → Python 3.10.18, PsychoPy `2026.1.3`, psychtoolbox `3.0.19.14`, numpy 2.2.6, Pillow 11.3.0; imports `psychopy, psychtoolbox, numpy, PIL` |
 | Code revision | `b3497a8` (`main`), no tracked modifications before this section was added |
 | Lab server | `/mnt/camp-lab-server/Anthony` (CIFS, `//psyc-files.ucsc.edu/PSYC-Projects/Camp-Lab`) mounted and writable; `Anthony/data` present |
-| PTB audio route | default sink is the ZEN Air DAC 2's analog output, accepted (analog route, so the tracked `PREFLIGHT_ALLOW_DIGITAL_SINK='1'` is irrelevant here) |
+| PTB audio route | default sink is the ZEN Air DAC 2's digital (IEC958) output, accepted because the route is deliberately digital (`PREFLIGHT_ALLOW_DIGITAL_SINK='1'`) |
 | Headphone L/R balance | centered (`balance 0.00`) |
 | Output volume | currently 44%; `preflight.sh` re-pins it to `config.SYSTEM_VOLUME_PERCENT` (50%) at every launch |
 | APT | 73 packages upgradable — update deliberately, not the night before a session |
@@ -389,9 +394,9 @@ so sessions from it cannot merge with theirs. Its camp-site hostname
 - **PowerMatch is unrecorded.** It is a physical fact the machine cannot read:
   read the DAC's PowerMatch/XBass switch once, set it to the same position as the
   room-435 machines, and replace the **fill in** row.
-- **This is a different DAC and an analog route** from the room-435 machines,
-  which run an iFi USB Audio SE UAC1 over IEC958. Level matching across rooms is
-  therefore not guaranteed by `PREFLIGHT_ALLOW_DIGITAL_SINK` or by the same
+- **This is a different DAC but the same digital route** as the room-435
+  machines, which run an iFi USB Audio SE UAC1 over IEC958. Level matching across
+  rooms is not guaranteed by `PREFLIGHT_ALLOW_DIGITAL_SINK` or by the same
   hardware; the 50% sink pin plus PTB gain 1.0 is what keeps runs comparable.
 - **Runtime differs slightly from the room-435 machines:** Python 3.10.18 here vs
   3.10.22 there, and psychtoolbox `3.0.19.14` is the same version the
